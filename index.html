@@ -1,473 +1,728 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KuryeRota</title>
-<style>
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 80px; }
-  header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f97316; position: sticky; top: 0; z-index: 50; }
-  header h1 { margin: 0; font-size: 20px; color: #f97316; display: flex; align-items: center; gap: 8px; }
-  .btn { border: none; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s; }
-  .btn:active { transform: scale(0.97); }
-  .btn-primary { background: #f97316; color: #fff; width: 100%; }
-  .btn-secondary { background: #334155; color: #f8fafc; }
-  .btn-success { background: #16a34a; color: #fff; width: 100%; }
-  .btn-blue { background: #2563eb; color: #fff; }
-  .btn-yellow { background: #eab308; color: #0f172a; }
-  .btn-danger { background: #dc2626; color: #fff; padding: 8px 12px; font-size: 13px; }
-  .container { padding: 14px; max-width: 600px; margin: 0 auto; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #1e293b; padding: 6px; border-radius: 12px; }
-  .tab { flex: 1; padding: 10px 6px; text-align: center; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; color: #94a3b8; }
-  .tab.active { background: #f97316; color: #fff; }
-  .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid #334155; }
-  input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 10px; }
-  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #reader { width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 10px; background: #000; }
-  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
-  .badge-orange { background: #f97316; color: #fff; }
-  .badge-green { background: #16a34a; color: #fff; }
-  .stop-item { background: #1e293b; border-left: 5px solid #f97316; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-  .stop-item.done { border-left-color: #16a34a; opacity: 0.6; }
-  .stop-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .stop-num { font-size: 22px; font-weight: 900; color: #f97316; }
-  .stop-item.done .stop-num { color: #16a34a; }
-  .big-number-box { background: #0f172a; border: 3px solid #f97316; border-radius: 16px; padding: 24px; text-align: center; margin: 12px 0; }
-  .big-number { font-size: 64px; font-weight: 900; color: #f97316; line-height: 1.1; }
-  #pinScreen { position: fixed; inset: 0; background: #0f172a; z-index: 999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; }
-  .pin-box { background: #1e293b; padding: 24px; border-radius: 16px; width: 100%; max-width: 360px; text-align: center; border: 1px solid #334155; }
-  .hidden { display: none !important; }
-</style>
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>KuryeRota - Akıllı Teslimat &amp; OCR Rota</title>
+  <!-- Barkod Okuyucu -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Türkçe OCR (Etiket Yazısı Okuma) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0F172A;
+      --card: #1E293B;
+      --card-light: #334155;
+      --accent: #F97316;
+      --accent-hover: #EA580C;
+      --green: #10B981;
+      --blue: #3B82F6;
+      --red: #EF4444;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+
+    /* PIN KİLİT EKRANI */
+    #lock-screen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+    }
+    .lock-box {
+      background: var(--card); border: 1px solid var(--card-light); border-radius: 20px;
+      padding: 28px 20px; width: 100%; max-width: 360px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    .pin-input {
+      width: 100%; padding: 14px; font-size: 26px; letter-spacing: 8px; text-align: center;
+      border-radius: 12px; border: 2px solid var(--accent); background: #0B1120; color: #fff;
+      margin: 14px 0; font-weight: 800;
+    }
+
+    /* ÜST BAR */
+    header {
+      background: #0B1120; padding: 12px 14px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 2px solid var(--accent);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: var(--accent); }
+    .header-actions { display: flex; gap: 6px; }
+    .btn-mini {
+      background: var(--card-light); color: #fff; border: none; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-mini.danger { background: #7F1D1D; }
+
+    /* SEKMELER */
+    .tabs { display: flex; background: var(--card); padding: 6px; gap: 6px; position: sticky; top: 53px; z-index: 40; }
+    .tab-btn {
+      flex: 1; padding: 11px 4px; border: none; border-radius: 10px; background: transparent;
+      color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      border: 1px solid var(--card-light);
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 15px; color: #fff; }
+
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px;
+      font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); color: #052E16; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-purple { background: #8B5CF6; color: #fff; }
+    .btn-dark { background: var(--card-light); color: #fff; }
+
+    .scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+
+    .form-group { margin-bottom: 9px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #475569;
+      background: #0F172A; color: #fff; font-size: 14px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* KAMERA VE OCR DURUMU */
+    #reader-wrap, #query-reader-wrap { display: none; margin-top: 10px; border-radius: 12px; overflow: hidden; border: 2px solid var(--accent); }
+    .ocr-status {
+      display: none; background: #1E1B4B; border: 1px solid #8B5CF6; color: #DDD6FE;
+      padding: 10px; border-radius: 10px; font-size: 13px; margin-top: 8px; text-align: center; font-weight: 600;
+    }
+    .raw-ocr-box {
+      display: none; background: #0B1120; border: 1px dashed #475569; padding: 8px;
+      border-radius: 8px; font-size: 11px; color: #94A3B8; margin-top: 8px; max-height: 80px; overflow-y: auto;
+    }
+
+    /* SIRA ÖĞRENME EKRANI */
+    .big-badge {
+      background: #0B1120; border: 3px solid var(--accent); border-radius: 18px;
+      padding: 22px 12px; text-align: center; margin: 12px 0;
+    }
+    .big-number { font-size: 62px; font-weight: 900; color: var(--accent); line-height: 1; }
+    .big-sub { font-size: 14px; color: #E2E8F0; margin-top: 8px; font-weight: 600; }
+
+    /* ROTA DURAK KARTLARI */
+    .stop-card {
+      background: var(--card); border-radius: 14px; padding: 12px; margin-bottom: 10px;
+      border-left: 6px solid var(--accent); display: flex; flex-direction: column; gap: 8px;
+    }
+    .stop-card.done { opacity: 0.5; border-left-color: var(--green); }
+    .stop-header { display: flex; align-items: center; gap: 10px; }
+    .stop-num {
+      background: var(--accent); color: #fff; font-weight: 900; font-size: 17px;
+      min-width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    }
+    .stop-card.done .stop-num { background: var(--green); color: #052E16; }
+    .stop-info { flex: 1; }
+    .stop-title { font-weight: 800; font-size: 14px; color: #fff; }
+    .stop-addr { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .sub-badge {
+      display: inline-block; background: #3B82F633; color: #93C5FD; border: 1px solid #3B82F6;
+      padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-top: 4px;
+    }
+    .nav-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .nav-btn {
+      padding: 9px 4px; border: none; border-radius: 9px; font-size: 12px; font-weight: 800;
+      cursor: pointer; color: #fff; text-align: center;
+    }
+    .btn-gmaps { background: #2563EB; }
+    .btn-yandex { background: #DC2626; }
+    .btn-done { background: var(--green); color: #052E16; }
+
+    .pkg-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--card-light); font-size: 13px;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #10B981; color: #052E16; padding: 10px 18px; border-radius: 99px;
+      font-weight: 800; font-size: 13px; z-index: 9999; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+  </style>
 </head>
 <body>
 
-<div id="pinScreen">
-  <div class="pin-box">
-    <div style="font-size:40px;margin-bottom:8px;">📦</div>
-    <h2 style="margin:0 0 6px;color:#f97316;">KuryeRota Güvenlik</h2>
-    <p id="pinDesc" style="color:#94a3b8;font-size:14px;margin-bottom:16px;">Giriş yapmak için 4 haneli şifrenizi girin.</p>
-    <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="****" style="text-align:center;font-size:24px;letter-spacing:8px;">
-    <button class="btn btn-primary" onclick="handlePin()">Giriş Yap / Kaydet</button>
-    <p id="pinError" style="color:#ef4444;font-size:13px;margin-top:10px;"></p>
+  <!-- PIN KİLİT EKRANI -->
+  <div id="lock-screen">
+    <div class="lock-box">
+      <div style="font-size: 40px;">🛵🔒</div>
+      <h2 id="lock-title" style="margin:8px 0 4px 0; color:#F97316;">KuryeRota Güvenlik</h2>
+      <p id="lock-desc" style="font-size:13px; color:#94A3B8; margin:0;">Uygulamayı korumak için 4 haneli şifrenizi girin.</p>
+      <input type="password" id="pin-input" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••" />
+      <button class="btn btn-primary" onclick="handlePinSubmit()">Giriş Yap / Şifreyi Kaydet</button>
+    </div>
   </div>
-</div>
 
-<header>
-  <h1>🚚 KuryeRota</h1>
-  <div style="display:flex;gap:6px;">
-    <button class="btn btn-secondary" style="padding:8px 10px;font-size:12px;" onclick="lockApp()">🔒 Kilitle</button>
-    <button class="btn btn-danger" onclick="clearAll()">Sıfırla</button>
-  </div>
-</header>
+  <!-- ÜST BAR -->
+  <header>
+    <div class="brand">🛵 KuryeRota <span style="font-size:11px; background:#F9731633; padding:2px 6px; border-radius:6px;">OCR</span></div>
+    <div class="header-actions">
+      <button class="btn-mini" onclick="lockApp()">🔒 Kilitle</button>
+      <button class="btn-mini danger" onclick="resetAll()">Sıfırla</button>
+    </div>
+  </header>
 
-<div class="container">
+  <!-- SEKMELER -->
   <div class="tabs">
-    <div class="tab active" id="tab1" onclick="switchTab(1)">1. Depo Okut (<span id="countBadge">0</span>)</div>
-    <div class="tab" id="tab2" onclick="switchTab(2)">2. Sıra Öğren</div>
-    <div class="tab" id="tab3" onclick="switchTab(3)">3. Rota & Harita</div>
+    <button class="tab-btn active" id="tab-btn-1" onclick="switchTab(1)">1. Depo Okut (<span id="count-badge">0</span>)</button>
+    <button class="tab-btn" id="tab-btn-2" onclick="switchTab(2)">2. Sıra Öğren</button>
+    <button class="tab-btn" id="tab-btn-3" onclick="switchTab(3)">3. Rota &amp; Harita</button>
   </div>
 
-  <!-- TAB 1: DEPO OKUTMA -->
-  <div id="view1">
-    <div class="card">
-      <button class="btn btn-primary" id="btnStartScan" onclick="startScanner('add')">📷 Barkod / Karekod Kamerasını Aç</button>
-      <button class="btn btn-danger hidden" id="btnStopScan" style="width:100%;margin-top:8px;" onclick="stopScanner()">Kamerayı Kapat</button>
-      <div id="reader" class="hidden" style="margin-top:10px;"></div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 10px;font-size:16px;">Paket Bilgisi Ekle / Düzenle</h3>
-      <label>Barkod / Takip No</label>
-      <input type="text" id="inBarcode" placeholder="Barkod okutun veya yazın">
-      <label>Mahalle</label>
-      <input type="text" id="inMahalle" placeholder="Örn: Cumhuriyet Mah.">
-      <label>Cadde / Sokak</label>
-      <input type="text" id="inSokak" placeholder="Örn: Atatürk Cad. veya 104. Sok.">
-      <div class="grid-2">
-        <div>
-          <label>Bina / Kapı No</label>
-          <input type="text" id="inBina" placeholder="Örn: 12">
+  <div class="container">
+    <!-- SEKME 1: DEPO OKUTMA & OCR -->
+    <div id="sec-1" class="section active">
+      <div class="card">
+        <h3>📷 Etiket &amp; Barkod Okuma</h3>
+        <div class="scan-grid">
+          <button class="btn btn-primary" style="font-size:13px; padding:11px 6px;" onclick="toggleScanner('deposit')">
+            ⚡ Canlı Barkod
+          </button>
+          <button class="btn btn-purple" style="font-size:13px; padding:11px 6px;" onclick="triggerOcrCamera()">
+            📸 Etiket Fotoğrafı (Adres+İsim)
+          </button>
         </div>
-        <div>
-          <label>Daire No</label>
-          <input type="text" id="inDaire" placeholder="Örn: 5">
+        <!-- Gizli Kamera Dosya Seçici (Etiket OCR İçin) -->
+        <input type="file" id="ocr-file-input" accept="image/*" capture="environment" style="display:none" onchange="processLabelImage(event)" />
+
+        <div id="ocr-status" class="ocr-status">⏳ Etiket üzerindeki adres ve isim okunuyor...</div>
+        <div id="raw-ocr-box" class="raw-ocr-box"></div>
+
+        <div id="reader-wrap">
+          <div id="reader" style="width:100%;"></div>
+          <button class="btn btn-dark" style="border-radius:0;" onclick="stopScanner()">Kamerayı Kapat</button>
         </div>
       </div>
-      <label>Alıcı Adı / Not (İsteğe bağlı)</label>
-      <input type="text" id="inNote" placeholder="Örn: Ahmet Yılmaz">
-      <button class="btn btn-success" onclick="addPackage()">+ Listeye Ekle</button>
-    </div>
 
-    <div class="card">
-      <button class="btn btn-primary" style="background:#2563eb;font-size:16px;padding:15px;" onclick="buildRoute()">⚡ Taramayı Bitir ve Rotayı Oluştur</button>
-    </div>
-
-    <div id="rawList"></div>
-  </div>
-
-  <!-- TAB 2: SIRA ÖĞRENME (ETİKETLEME MODU) -->
-  <div id="view2" class="hidden">
-    <div class="card">
-      <p style="margin:0 0 10px;font-size:14px;color:#cbd5e1;">Rastgele elinize aldığınız paketin barkodunu okutun, sıra numarasını ekranda görüp sesli dinleyin:</p>
-      <button class="btn btn-primary" onclick="startScanner('lookup')">📷 Sıra Numarası Okutma Kamerasını Aç</button>
-      <button class="btn btn-danger hidden" id="btnStopLookup" style="width:100%;margin-top:8px;" onclick="stopScanner()">Kamerayı Kapat</button>
-      <div id="readerLookup" class="hidden" style="margin-top:10px;"></div>
-
-      <div style="margin-top:10px;display:flex;gap:6px;">
-        <input type="text" id="lookupInput" placeholder="Veya barkod no yazıp sorgula..." style="margin:0;">
-        <button class="btn btn-secondary" onclick="lookupBarcode(document.getElementById('lookupInput').value)">Bul</button>
+      <div class="card">
+        <h3>Paket Bilgisi (Otomatik Dolar / Düzenlenebilir)</h3>
+        <div class="form-group">
+          <label>Barkod / Takip No</label>
+          <input type="text" id="inp-barcode" placeholder="Barkod okutun veya yazın" />
+        </div>
+        <div class="form-group">
+          <label>Mahalle</label>
+          <input type="text" id="inp-mahalle" placeholder="Örn: Cumhuriyet Mah." />
+        </div>
+        <div class="form-group">
+          <label>Cadde / Sokak</label>
+          <input type="text" id="inp-sokak" placeholder="Örn: Atatürk Cad. veya 104. Sok." />
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>Bina / Kapı No</label>
+            <input type="text" id="inp-bina" placeholder="Örn: 12" />
+          </div>
+          <div class="form-group">
+            <label>Daire No</label>
+            <input type="text" id="inp-daire" placeholder="Örn: 5" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Alıcı Adı / Not</label>
+          <input type="text" id="inp-alici" placeholder="Örn: Ahmet Yılmaz" />
+        </div>
+        <button class="btn btn-green" onclick="addPackage()">+ Listeye Ekle</button>
       </div>
 
-      <div class="big-number-box" id="lookupResultBox">
-        <div style="font-size:13px;color:#94a3b8;">PAKET SIRA NUMARASI</div>
-        <div class="big-number" id="lookupNumber">-</div>
-        <div id="lookupAddress" style="font-size:14px;color:#e2e8f0;margin-top:6px;">Barkod bekleniyor...</div>
+      <div class="card">
+        <h3>Depoda Okutulan Paketler (<span id="list-count">0</span>)</h3>
+        <div id="raw-list" style="color:#94A3B8; font-size:13px;">Henüz paket eklenmedi.</div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-blue" onclick="buildOptimizedRoute()">🚀 Taramayı Bitir ve Rotayı Oluştur</button>
+        </div>
       </div>
-      <div id="unloadedInfo" style="font-size:13px;color:#fbbf24;text-align:center;font-weight:700;"></div>
+    </div>
+
+    <!-- SEKME 2: RASTGELE PAKET OKUTUP SIRA NUMARASI ÖĞRENME -->
+    <div id="sec-2" class="section">
+      <div class="card">
+        <h3>🔍 Hızlı Sıra Numarası Sorgulama</h3>
+        <p style="font-size:12px; color:#94A3B8; margin-top:0;">
+          Yığından rastgele paketi okutun; program sıra numarasını ekranda büyütür ve sesli okur.
+        </p>
+        <button class="btn btn-primary" onclick="toggleScanner('query')">📷 Sıra Öğrenme Kamerasını Aç</button>
+        <div id="query-reader-wrap">
+          <div id="query-reader" style="width:100%;"></div>
+          <button class="btn btn-dark" style="border-radius:0;" onclick="stopScanner()">Kamerayı Kapat</button>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label>Veya Barkod No Yazıp Sorgula</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="query-input" placeholder="Barkod okutun/yazın..." />
+            <button class="btn btn-blue" style="width:auto; padding:0 16px;" onclick="lookupPackage(document.getElementById('query-input').value)">Bul</button>
+          </div>
+        </div>
+
+        <div class="big-badge">
+          <div style="font-size:12px; color:#94A3B8; font-weight:700;">PAKET SIRA NUMARASI</div>
+          <div class="big-number" id="res-num">-</div>
+          <div class="big-sub" id="res-addr">Paket okutulması bekleniyor...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEKME 3: ROTA VE ZİNCİRLEME NAVİGASYON -->
+    <div id="sec-3" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0;">🗺️ Teslimat Sırası</h3>
+          <select id="default-nav" style="width:auto; padding:6px 10px; font-size:12px;" onchange="saveNavPref()">
+            <option value="google">Varsayılan: Google Haritalar</option>
+            <option value="yandex">Varsayılan: Yandex Navigasyon</option>
+          </select>
+        </div>
+        <button class="btn btn-green" onclick="goNextPending()">▶ Sıradaki İlk Pakete Yol Tarifi Başlat</button>
+      </div>
+
+      <div id="route-list"></div>
     </div>
   </div>
 
-  <!-- TAB 3: ROTA VE ZİNCİRLEME NAVİGASYON -->
-  <div id="view3" class="hidden">
-    <div class="card">
-      <label>Varsayılan Harita Tercihiniz (Zincirleme Geçiş İçin)</label>
-      <select id="navPref" onchange="saveNavPref()">
-        <option value="google">Google Haritalar</option>
-        <option value="yandex">Yandex Navigasyon</option>
-      </select>
-    </div>
-    <div id="routeList"></div>
-  </div>
-</div>
+  <div id="toast" class="toast">İşlem tamam!</div>
 
-<script>
-let packages = JSON.parse(localStorage.getItem('kr_packages') || '[]');
-let html5QrCode = null;
-let scanMode = 'add';
+  <script>
+    let packages = JSON.parse(localStorage.getItem('kr_packages') || '[]');
+    let routeStops = JSON.parse(localStorage.getItem('kr_route') || '[]');
+    let html5QrCode = null;
+    let activeScanMode = null;
 
-function initPin() {
-  const savedPin = localStorage.getItem('kr_pin');
-  if (!savedPin) {
-    document.getElementById('pinDesc').innerText = 'İlk kullanım: Kendinize 4-6 haneli bir giriş şifresi belirleyin.';
-  }
-}
-initPin();
-
-function handlePin() {
-  const val = document.getElementById('pinInput').value.trim();
-  const savedPin = localStorage.getItem('kr_pin');
-  if (val.length < 4) {
-    document.getElementById('pinError').innerText = 'En az 4 haneli bir şifre girin.';
-    return;
-  }
-  if (!savedPin) {
-    localStorage.setItem('kr_pin', val);
-    document.getElementById('pinScreen').classList.add('hidden');
-  } else if (val === savedPin) {
-    document.getElementById('pinScreen').classList.add('hidden');
-    document.getElementById('pinError').innerText = '';
-  } else {
-    document.getElementById('pinError').innerText = 'Hatalı şifre!';
-  }
-  document.getElementById('pinInput').value = '';
-}
-
-function lockApp() {
-  stopScanner();
-  document.getElementById('pinScreen').classList.remove('hidden');
-}
-
-function saveData() {
-  localStorage.setItem('kr_packages', JSON.stringify(packages));
-  document.getElementById('countBadge').innerText = packages.length;
-  renderRawList();
-  renderRouteList();
-  updateUnloadedCounter();
-}
-
-function saveNavPref() {
-  localStorage.setItem('kr_navPref', document.getElementById('navPref').value);
-}
-if (localStorage.getItem('kr_navPref')) {
-  document.getElementById('navPref').value = localStorage.getItem('kr_navPref');
-}
-
-function switchTab(t) {
-  stopScanner();
-  [1,2,3].forEach(i => {
-    document.getElementById('view'+i).classList.toggle('hidden', i !== t);
-    document.getElementById('tab'+i).classList.toggle('active', i === t);
-  });
-  if (t === 2) updateUnloadedCounter();
-  if (t === 3) renderRouteList();
-}
-
-function startScanner(mode) {
-  stopScanner();
-  scanMode = mode;
-  const targetId = mode === 'add' ? 'reader' : 'readerLookup';
-  document.getElementById(targetId).classList.remove('hidden');
-  if (mode === 'add') document.getElementById('btnStopScan').classList.remove('hidden');
-  else document.getElementById('btnStopLookup').classList.remove('hidden');
-
-  html5QrCode = new Html5Qrcode(targetId);
-  html5QrCode.start(
-    { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 150 } },
-    (decodedText) => {
-      if (scanMode === 'add') {
-        document.getElementById('inBarcode').value = decodedText;
-        beep();
+    // --- PIN GÜVENLİK ---
+    function initLock() {
+      const savedPin = localStorage.getItem('kr_pin');
+      if (!savedPin) {
+        document.getElementById('lock-title').innerText = 'Yeni Şifre Belirle';
+        document.getElementById('lock-desc').innerText = 'İlk giriş için 4-6 haneli kendi şifrenizi oluşturun.';
+      }
+    }
+    function handlePinSubmit() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val.length < 4) { showToast('En az 4 haneli şifre girin!'); return; }
+      const savedPin = localStorage.getItem('kr_pin');
+      if (!savedPin) {
+        localStorage.setItem('kr_pin', val);
+        document.getElementById('lock-screen').style.display = 'none';
+        showToast('Şifreniz kaydedildi!');
+      } else if (val === savedPin) {
+        document.getElementById('lock-screen').style.display = 'none';
+        document.getElementById('pin-input').value = '';
       } else {
-        lookupBarcode(decodedText);
-      }
-    },
-    (err) => {}
-  ).catch(err => {
-    alert("Kamera açılamadı. Lütfen uygulama ayarlarından kamera izni verin.");
-  });
-}
-
-function stopScanner() {
-  if (html5QrCode) {
-    html5QrCode.stop().then(() => {
-      html5QrCode.clear();
-      html5QrCode = null;
-    }).catch(() => {});
-  }
-  document.getElementById('reader').classList.add('hidden');
-  document.getElementById('readerLookup').classList.add('hidden');
-  document.getElementById('btnStopScan').classList.add('hidden');
-  document.getElementById('btnStopLookup').classList.add('hidden');
-}
-
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.12);
-  } catch(e) {}
-}
-
-function speak(text) {
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'tr-TR';
-    u.rate = 1.05;
-    window.speechSynthesis.speak(u);
-  } catch(e) {}
-}
-
-function addPackage() {
-  const barcode = document.getElementById('inBarcode').value.trim() || ('PKT-' + (packages.length + 1));
-  const mahalle = document.getElementById('inMahalle').value.trim();
-  const sokak = document.getElementById('inSokak').value.trim();
-  const bina = document.getElementById('inBina').value.trim();
-  const daire = document.getElementById('inDaire').value.trim();
-  const note = document.getElementById('inNote').value.trim();
-
-  if (!mahalle || !sokak || !bina) {
-    alert("Lütfen en az Mahalle, Cadde/Sokak ve Bina No bilgilerini girin.");
-    return;
-  }
-
-  packages.push({
-    id: Date.now() + Math.random(),
-    barcode,
-    mahalle,
-    sokak,
-    bina,
-    daire,
-    note,
-    seqLabel: '',
-    orderIndex: 0,
-    loaded: false,
-    delivered: false
-  });
-
-  document.getElementById('inBarcode').value = '';
-  document.getElementById('inBina').value = '';
-  document.getElementById('inDaire').value = '';
-  document.getElementById('inNote').value = '';
-  saveData();
-}
-
-function normalizeStr(s) {
-  return (s || '').toLocaleLowerCase('tr-TR').replace(/mahallesi|mah\.|mah|sokağı|sokak|sok\.|sok|caddesi|cadde|cad\.|cad|no:|no/g, '').trim();
-}
-
-function extractNum(s) {
-  const m = (s || '').match(/\d+/);
-  return m ? parseInt(m[0], 10) : 999999;
-}
-
-function buildRoute() {
-  if (packages.length === 0) {
-    alert("Önce en az 1 paket ekleyin.");
-    return;
-  }
-
-  // Hiyerarşik Sıralama: Mahalle -> Cadde/Sokak -> Bina No (Sayısal) -> Daire No
-  packages.sort((a, b) => {
-    const mA = normalizeStr(a.mahalle), mB = normalizeStr(b.mahalle);
-    if (mA !== mB) return mA.localeCompare(mB, 'tr');
-
-    const sA = normalizeStr(a.sokak), sB = normalizeStr(b.sokak);
-    if (sA !== sB) return sA.localeCompare(sB, 'tr');
-
-    const bNumA = extractNum(a.bina), bNumB = extractNum(b.bina);
-    if (bNumA !== bNumB) return bNumA - bNumB;
-    if (a.bina !== b.bina) return a.bina.localeCompare(b.bina, 'tr');
-
-    return extractNum(a.daire) - extractNum(b.daire);
-  });
-
-  // Aynı binadaki farklı daireleri 4-A, 4-B, 4-C olarak gruplama
-  let stopCounter = 0;
-  let i = 0;
-  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-  while (i < packages.length) {
-    stopCounter++;
-    let j = i + 1;
-    while (
-      j < packages.length &&
-      normalizeStr(packages[j].mahalle) === normalizeStr(packages[i].mahalle) &&
-      normalizeStr(packages[j].sokak) === normalizeStr(packages[i].sokak) &&
-      normalizeStr(packages[j].bina) === normalizeStr(packages[i].bina)
-    ) {
-      j++;
-    }
-
-    const groupSize = j - i;
-    if (groupSize === 1) {
-      packages[i].seqLabel = String(stopCounter);
-      packages[i].orderIndex = i;
-    } else {
-      for (let k = 0; k < groupSize; k++) {
-        const suffix = letters[k] || (k + 1);
-        packages[i + k].seqLabel = `${stopCounter}-${suffix}`;
-        packages[i + k].orderIndex = i + k;
+        showToast('Hatalı şifre!');
       }
     }
-    i = j;
-  }
+    function lockApp() {
+      stopScanner();
+      document.getElementById('pin-input').value = '';
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
 
-  saveData();
-  alert(`Rota oluşturuldu! Toplam ${packages.length} paket, ${stopCounter} bina durağına göre sıralandı.`);
-  switchTab(2);
-}
+    // --- SEKMELER ---
+    function switchTab(num) {
+      stopScanner();
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-btn-' + num).classList.add('active');
+      document.getElementById('sec-' + num).classList.add('active');
+      if (num === 3) renderRoute();
+    }
 
-function lookupBarcode(code) {
-  const clean = (code || '').trim();
-  if (!clean) return;
-  const found = packages.find(p => p.barcode === clean);
-  if (!found) {
-    document.getElementById('lookupNumber').innerText = '?';
-    document.getElementById('lookupAddress').innerText = 'Bu barkod listede bulunamadı!';
-    return;
-  }
-  found.loaded = true;
-  saveData();
-  beep();
-  const label = found.seqLabel || 'Sırasız';
-  document.getElementById('lookupNumber').innerText = label;
-  document.getElementById('lookupAddress').innerText = `${found.mahalle}, ${found.sokak} No:${found.bina} D:${found.daire || '-'}`;
-  speak(label.replace('-', ' '));
-}
+    // --- CANLI BARKOD KAMERASI ---
+    function toggleScanner(mode) {
+      if (html5QrCode) { stopScanner(); return; }
+      activeScanMode = mode;
+      const targetId = mode === 'deposit' ? 'reader' : 'query-reader';
+      const wrapId = mode === 'deposit' ? 'reader-wrap' : 'query-reader-wrap';
+      document.getElementById(wrapId).style.display = 'block';
 
-function updateUnloadedCounter() {
-  const rem = packages.filter(p => !p.loaded).length;
-  const el = document.getElementById('unloadedInfo');
-  if (packages.length === 0) el.innerText = '';
-  else if (rem === 0) el.innerText = '✅ Tüm paketler numaralandırıldı ve araca yüklendi!';
-  else el.innerText = `⚠️ Henüz okutulup yüklenmeyen ${rem} paket kaldı.`;
-}
+      html5QrCode = new Html5Qrcode(targetId);
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 12, qrbox: { width: 250, height: 150 } },
+        (decodedText) => {
+          beep();
+          if (activeScanMode === 'deposit') {
+            document.getElementById('inp-barcode').value = decodedText;
+            showToast('Barkod okundu: ' + decodedText);
+            stopScanner();
+          } else {
+            document.getElementById('query-input').value = decodedText;
+            lookupPackage(decodedText);
+          }
+        },
+        () => {}
+      ).catch(() => {
+        showToast('Kamera izni verilmedi veya açılamadı.');
+        stopScanner();
+      });
+    }
 
-function openMap(idx, provider) {
-  const p = packages[idx];
-  if (!p) return;
-  const query = encodeURIComponent(`${p.mahalle} ${p.sokak} No:${p.bina}`);
-  const pref = provider || document.getElementById('navPref').value;
-  if (pref === 'yandex') {
-    window.open(`https://yandex.com.tr/harita/?text=${query}`, '_blank');
-  } else {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
-  }
-}
+    function stopScanner() {
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+          html5QrCode = null;
+        }).catch(() => { html5QrCode = null; });
+      }
+      document.getElementById('reader-wrap').style.display = 'none';
+      document.getElementById('query-reader-wrap').style.display = 'none';
+    }
 
-function markDeliveredAndNext(idx) {
-  packages[idx].delivered = true;
-  saveData();
-  const nextIdx = packages.findIndex((p, i) => i > idx && !p.delivered);
-  if (nextIdx !== -1) {
-    openMap(nextIdx);
-  } else {
-    alert("🎉 Tebrikler! Listedeki tüm paketler teslim edildi.");
-  }
-}
+    // --- ETİKET FOTOĞRAFI ÇEKEREK TÜRKÇE OCR (ADRES + İSİM + BARKOD) ---
+    function triggerOcrCamera() {
+      stopScanner();
+      document.getElementById('ocr-file-input').click();
+    }
 
-function renderRawList() {
-  const el = document.getElementById('rawList');
-  if (packages.length === 0) {
-    el.innerHTML = '<p style="text-align:center;color:#64748b;font-size:14px;">Henüz paket okutulmadı.</p>';
-    return;
-  }
-  el.innerHTML = packages.map((p, idx) => `
-    <div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <div style="font-weight:700;font-size:14px;">${p.seqLabel ? `<span class="badge badge-orange">#${p.seqLabel}</span> ` : ''}${p.mahalle} - ${p.sokak} No:${p.bina} D:${p.daire || '-'}</div>
-        <div style="font-size:12px;color:#94a3b8;">Barkod: ${p.barcode} ${p.note ? '• ' + p.note : ''}</div>
-      </div>
-      <button class="btn btn-danger" onclick="removePkg(${idx})">Sil</button>
-    </div>
-  `).join('');
-}
+    async function processLabelImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-function renderRouteList() {
-  const el = document.getElementById('routeList');
-  if (packages.length === 0) {
-    el.innerHTML = '<p style="text-align:center;color:#64748b;">Önce paketleri ekleyip rotayı oluşturun.</p>';
-    return;
-  }
-  el.innerHTML = packages.map((p, idx) => `
-    <div class="stop-item ${p.delivered ? 'done' : ''}">
-      <div class="stop-header">
-        <span class="stop-num">${p.seqLabel || (idx + 1)}</span>
-        ${p.delivered ? '<span class="badge badge-green">Teslim Edildi</span>' : `<span class="badge badge-orange">Barkod: ${p.barcode}</span>`}
-      </div>
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px;">${p.mahalle}, ${p.sokak}</div>
-      <div style="font-size:15px;color:#cbd5e1;margin-bottom:10px;">Bina No: <b>${p.bina}</b> • Daire: <b>${p.daire || '-'}</b> ${p.note ? `(${p.note})` : ''}</div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <button class="btn btn-blue" onclick="openMap(${idx}, 'google')">🗺️ Google Harita</button>
-        <button class="btn btn-yellow" onclick="openMap(${idx}, 'yandex')">🧭 Yandex Yol Tarifi</button>
-      </div>
-      ${!p.delivered ? `<button class="btn btn-success" onclick="markDeliveredAndNext(${idx})">✅ Teslim Edildi -> Sonraki Pakete Geç</button>` : ''}
-    </div>
-  `).join('');
-}
+      const statusEl = document.getElementById('ocr-status');
+      const rawEl = document.getElementById('raw-ocr-box');
+      statusEl.style.display = 'block';
+      statusEl.innerText = '⏳ Etiket yazıları ve adres taranıyor, lütfen bekleyin...';
+      rawEl.style.display = 'none';
 
-function removePkg(idx) {
-  packages.splice(idx, 1);
-  saveData();
-}
+      try {
+        // 1. Önce fotoğrafın içindeki barkodu da okumayı dene (eğer varsa)
+        try {
+          const tempQr = new Html5Qrcode("reader");
+          const qrResult = await tempQr.scanFile(file, false);
+          if (qrResult && !document.getElementById('inp-barcode').value) {
+            document.getElementById('inp-barcode').value = qrResult;
+          }
+          tempQr.clear();
+        } catch (e) {}
 
-function clearAll() {
-  if (confirm("Tüm paket listesini sıfırlamak istediğinize emin misiniz?")) {
-    packages = [];
-    saveData();
-  }
-}
+        // 2. Tesseract OCR ile Türkçe etiket metnini oku
+        const worker = await Tesseract.createWorker('tur');
+        const ret = await worker.recognize(file);
+        await worker.terminate();
 
-saveData();
-</script>
+        const text = ret.data.text || '';
+        rawEl.style.display = 'block';
+        rawEl.innerText = 'Okunan Metin: ' + text.replace(/\n+/g, ' | ');
+
+        parseTurkishCargoLabel(text);
+        statusEl.innerText = '✅ Etiket okundu! Bilgileri kontrol edip "Listeye Ekle"ye basın.';
+        beep();
+      } catch (err) {
+        statusEl.innerText = '⚠️ Etiket tam okunamadı, daha net/yakın çekip tekrar deneyin.';
+      }
+      event.target.value = '';
+    }
+
+    // --- TÜRKİYE KARGO ETİKETİ AKILLI ADRES & İSİM AYRIŞTIRICI ---
+    function parseTurkishCargoLabel(rawText) {
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+      const fullText = lines.join(' ');
+
+      // 1. Takip / Barkod No (10-28 haneli uzun rakam dizisi, eğer henüz dolmadıysa)
+      if (!document.getElementById('inp-barcode').value) {
+        const barcodeMatch = fullText.match(/\b\d{11,28}\b/);
+        if (barcodeMatch) document.getElementById('inp-barcode').value = barcodeMatch[0];
+      }
+
+      // 2. Mahalle Yakalama
+      const mahMatch = fullText.match(/([A-ZÇĞİÖŞÜa-zçğıöşü0-9\s]{2,30}?\b(?:Mahallesi|Mah\.|MAH\.|MAHALLESİ|Mh\.))/i);
+      if (mahMatch) {
+        document.getElementById('inp-mahalle').value = mahMatch[1].replace(/\s+/g, ' ').trim();
+      }
+
+      // 3. Cadde / Sokak / Bulvar Yakalama
+      const sokMatch = fullText.match(/([A-ZÇĞİÖŞÜa-zçğıöşü0-9\.\-\s]{2,35}?\b(?:Caddesi|Cad\.|CAD\.|Sokak|Sokağı|Sok\.|SOK\.|Sk\.|Bulvarı|Blv\.|Küme Evleri))/i);
+      if (sokMatch) {
+        let sokClean = sokMatch[1].replace(/.*(?:Mahallesi|Mah\.|MAH\.|Mh\.)/i, '').trim();
+        document.getElementById('inp-sokak').value = sokClean;
+      }
+
+      // 4. Bina / Kapı No Yakalama
+      const binaMatch = fullText.match(/\b(?:Bina\s*No|Kapı\s*No|Dış\s*Kapı|No)\s*[:\.\-]?\s*([0-9]+[A-Za-z]?)/i);
+      if (binaMatch) {
+        document.getElementById('inp-bina').value = binaMatch[1].trim();
+      }
+
+      // 5. Daire / İç Kapı No Yakalama
+      const daireMatch = fullText.match(/\b(?:Daire|Daire\s*No|İç\s*Kapı|Kat\s*\d+\s*D|D)\s*[:\.\-]?\s*([0-9]+[A-Za-z]?)/i);
+      if (daireMatch) {
+        document.getElementById('inp-daire').value = daireMatch[1].trim();
+      }
+
+      // 6. Alıcı Adı Soyadı Yakalama
+      let aliciFound = '';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        // "Alıcı: Ahmet Yılmaz" veya "Sayın Ahmet Yılmaz" kalıbı
+        const labelMatch = line.match(/(?:Alıcı|ALICI|Sayın|Müşteri|Teslim\s*Alacak)\s*[:\-]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü\s]{4,35})/i);
+        if (labelMatch && labelMatch[1].trim().split(' ').length >= 2) {
+          aliciFound = labelMatch[1].trim();
+          break;
+        }
+        // Sadece 2 veya 3 kelimeden oluşan Büyük Harfli İsim Soyisim satırı (adres kelimesi içermeyen)
+        if (/^[A-ZÇĞİÖŞÜ]{2,15}\s+[A-ZÇĞİÖŞÜ]{2,15}(\s+[A-ZÇĞİÖŞÜ]{2,15})?$/.test(line)) {
+          if (!/(MAH|SOK|CAD|NO|TÜRKİYE|KARGO|EXPRESS|GÖNDERİ|TESLİMAT|FATURA|ŞUBE|İLÇE)/i.test(line)) {
+            aliciFound = line;
+            break;
+          }
+        }
+      }
+      if (aliciFound) {
+        document.getElementById('inp-alici').value = aliciFound;
+      }
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    // --- PAKET EKLEME ---
+    function addPackage() {
+      const barcode = document.getElementById('inp-barcode').value.trim() || ('PKT-' + (packages.length + 1));
+      const mahalle = document.getElementById('inp-mahalle').value.trim();
+      const sokak = document.getElementById('inp-sokak').value.trim();
+      const bina = document.getElementById('inp-bina').value.trim();
+      const daire = document.getElementById('inp-daire').value.trim();
+      const alici = document.getElementById('inp-alici').value.trim();
+
+      if (!mahalle || !sokak || !bina) {
+        showToast('Mahalle, Sokak ve Bina No zorunludur!');
+        return;
+      }
+
+      packages.push({ id: Date.now(), barcode, mahalle, sokak, bina, daire, alici });
+      saveData();
+      renderRawList();
+
+      ['inp-barcode', 'inp-bina', 'inp-daire', 'inp-alici'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('ocr-status').style.display = 'none';
+      document.getElementById('raw-ocr-box').style.display = 'none';
+      showToast('Paket eklendi!');
+    }
+
+    function deleteRawPackage(id) {
+      packages = packages.filter(p => p.id !== id);
+      saveData();
+      renderRawList();
+    }
+
+    function renderRawList() {
+      document.getElementById('count-badge').innerText = packages.length;
+      document.getElementById('list-count').innerText = packages.length;
+      const box = document.getElementById('raw-list');
+      if (packages.length === 0) { box.innerHTML = 'Henüz paket eklenmedi.'; return; }
+
+      box.innerHTML = packages.slice().reverse().map(p => `
+        <div class="pkg-item">
+          <div>
+            <strong>${p.mahalle} - ${p.sokak} No:${p.bina}${p.daire ? ' D:' + p.daire : ''}</strong><br/>
+            <span style="color:#94A3B8; font-size:11px;">Barkod: ${p.barcode} ${p.alici ? '• ' + p.alici : ''}</span>
+          </div>
+          <button class="btn-mini danger" onclick="deleteRawPackage(${p.id})">Sil</button>
+        </div>
+      `).join('');
+    }
+
+    // --- 4 KATMANLI HİYERARŞİK SIRALAMA (MAHALLE -> SOKAK -> BİNA -> DAİRE A,B,C) ---
+    function normalizeStr(s) { return s.toLowerCase().trim().replace(/\s+/g, ' '); }
+    function extractNum(s) { const m = String(s).match(/\d+/); return m ? parseInt(m[0], 10) : 999999; }
+
+    function buildOptimizedRoute() {
+      if (packages.length === 0) { showToast('Önce paket ekleyin!'); return; }
+
+      const sorted = [...packages].sort((a, b) => {
+        const mCmp = normalizeStr(a.mahalle).localeCompare(normalizeStr(b.mahalle), 'tr');
+        if (mCmp !== 0) return mCmp;
+        const sCmp = normalizeStr(a.sokak).localeCompare(normalizeStr(b.sokak), 'tr');
+        if (sCmp !== 0) return sCmp;
+        const bNumA = extractNum(a.bina), bNumB = extractNum(b.bina);
+        if (bNumA !== bNumB) return bNumA - bNumB;
+        const bStrCmp = normalizeStr(a.bina).localeCompare(normalizeStr(b.bina), 'tr');
+        if (bStrCmp !== 0) return bStrCmp;
+        return extractNum(a.daire) - extractNum(b.daire);
+      });
+
+      const buildingGroups = {};
+      sorted.forEach(pkg => {
+        const bKey = `${normalizeStr(pkg.mahalle)}|${normalizeStr(pkg.sokak)}|${normalizeStr(pkg.bina)}`;
+        if (!buildingGroups[bKey]) buildingGroups[bKey] = [];
+        buildingGroups[bKey].push(pkg);
+      });
+
+      routeStops = [];
+      let stopCounter = 1;
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const seenKeys = new Set();
+
+      sorted.forEach(pkg => {
+        const bKey = `${normalizeStr(pkg.mahalle)}|${normalizeStr(pkg.sokak)}|${normalizeStr(pkg.bina)}`;
+        if (seenKeys.has(bKey)) return;
+        seenKeys.add(bKey);
+
+        const group = buildingGroups[bKey];
+        if (group.length === 1) {
+          routeStops.push({
+            ...group[0],
+            seqLabel: String(stopCounter),
+            isMulti: false,
+            groupTotal: 1,
+            done: false
+          });
+        } else {
+          group.forEach((item, idx) => {
+            routeStops.push({
+              ...item,
+              seqLabel: `${stopCounter}-${letters[idx] || (idx + 1)}`,
+              isMulti: true,
+              groupTotal: group.length,
+              done: false
+            });
+          });
+        }
+        stopCounter++;
+      });
+
+      saveData();
+      showToast('Rota ve sıra numaraları hazır!');
+      switchTab(2);
+    }
+
+    // --- HIZLI SIRA ÖĞRENME & SESLİ OKUMA ---
+    function lookupPackage(code) {
+      const clean = String(code).trim().toLowerCase();
+      if (!clean) return;
+      if (routeStops.length === 0) { showToast('Önce 1. sekmeden rotayı oluşturun!'); return; }
+
+      const found = routeStops.find(r => r.barcode.toLowerCase() === clean || r.barcode.toLowerCase().endsWith(clean));
+      if (found) {
+        document.getElementById('res-num').innerText = found.seqLabel;
+        document.getElementById('res-addr').innerText = `${found.mahalle}, ${found.sokak} No:${found.bina}${found.daire ? ' D:' + found.daire : ''} ${found.alici ? '(' + found.alici + ')' : ''}`;
+        speakText('Sıra ' + found.seqLabel.replace('-', ' '));
+      } else {
+        document.getElementById('res-num').innerText = '?';
+        document.getElementById('res-addr').innerText = 'Bu barkod rotada bulunamadı!';
+        speakText('Bulunamadı');
+      }
+    }
+
+    function speakText(txt) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'tr-TR';
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // --- ROTA & ZİNCİRLEME NAVİGASYON ---
+    function saveNavPref() {
+      localStorage.setItem('kr_nav_pref', document.getElementById('default-nav').value);
+    }
+
+    function openNavigation(stop, provider) {
+      const pref = provider || document.getElementById('default-nav').value;
+      const query = encodeURIComponent(`${stop.mahalle}, ${stop.sokak} No:${stop.bina}`);
+      if (pref === 'yandex') {
+        window.open(`https://yandex.com.tr/harita/?text=${query}`, '_blank');
+      } else {
+        window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+      }
+    }
+
+    function toggleDone(id, autoNext = false) {
+      const idx = routeStops.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      routeStops[idx].done = !routeStops[idx].done;
+      saveData();
+      renderRoute();
+
+      if (autoNext && routeStops[idx].done) {
+        const nextStop = routeStops.find(r => !r.done);
+        if (nextStop) {
+          showToast(`Sıradaki paket (${nextStop.seqLabel}) açılıyor...`);
+          setTimeout(() => openNavigation(nextStop), 500);
+        } else {
+          showToast('Tebrikler! Tüm paketler teslim edildi!');
+        }
+      }
+    }
+
+    function goNextPending() {
+      const nextStop = routeStops.find(r => !r.done);
+      if (!nextStop) { showToast('Teslim edilecek paket kalmadı!'); return; }
+      openNavigation(nextStop);
+    }
+
+    function renderRoute() {
+      const box = document.getElementById('route-list');
+      if (routeStops.length === 0) {
+        box.innerHTML = '<div class="card" style="color:#94A3B8; font-size:13px;">Henüz rota oluşturulmadı. 1. sekmeden paket ekleyip "Rotayı Oluştur"a basın.</div>';
+        return;
+      }
+
+      box.innerHTML = routeStops.map(s => `
+        <div class="stop-card ${s.done ? 'done' : ''}">
+          <div class="stop-header">
+            <div class="stop-num">${s.seqLabel}</div>
+            <div class="stop-info">
+              <div class="stop-title">${s.sokak} No:${s.bina} ${s.daire ? '(Daire: ' + s.daire + ')' : ''}</div>
+              <div class="stop-addr">${s.mahalle} ${s.alici ? '• ' + s.alici : ''} • Barkod: ${s.barcode}</div>
+              ${s.isMulti ? `<span class="sub-badge">🏢 Aynı Binada ${s.groupTotal} Paket Var</span>` : ''}
+            </div>
+          </div>
+          <div class="nav-btns">
+            <button class="nav-btn btn-gmaps" onclick='openNavigation(${JSON.stringify(s)}, "google")'>Google Maps</button>
+            <button class="nav-btn btn-yandex" onclick='openNavigation(${JSON.stringify(s)}, "yandex")'>Yandex</button>
+            <button class="nav-btn btn-done" onclick="toggleDone(${s.id}, true)">${s.done ? '✓ Teslim Edildi' : 'Teslim -> Sonraki'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveData() {
+      localStorage.setItem('kr_packages', JSON.stringify(packages));
+      localStorage.setItem('kr_route', JSON.stringify(routeStops));
+    }
+
+    function resetAll() {
+      if (!confirm('Tüm paket listesi ve rota silinsin mi?')) return;
+      packages = []; routeStops = [];
+      saveData();
+      renderRawList();
+      renderRoute();
+      showToast('Liste sıfırlandı.');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg; t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2600);
+    }
+
+    // Başlangıç
+    initLock();
+    const savedPref = localStorage.getItem('kr_nav_pref');
+    if (savedPref) document.getElementById('default-nav').value = savedPref;
+    renderRawList();
+  </script>
 </body>
 </html>
